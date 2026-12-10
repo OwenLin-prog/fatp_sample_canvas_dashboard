@@ -63,12 +63,26 @@
                     <h1 class="text-sm sm:text-base font-black text-white tracking-wide">FATP Sample Requirement Dashboard</h1>
                     <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">Canvas · 2x HiDPI</span>
                 </div>
-                <p class="text-[11px] text-slate-400">Input DUT Qty &amp; adjust parameters for live calculation, then export crisp PNG for slides/sheets</p>
+                <p class="text-[11px] text-slate-400">Set Target UPH &amp; Input DUT Qty for live calculation, then export crisp PNG for slides/sheets</p>
             </div>
         </div>
 
-        <!-- Center Interactive DUT Input + Parameter Sliders -->
+        <!-- Center Interactive Target UPH + DUT Input + Parameter Sliders -->
         <div class="flex flex-wrap items-center gap-3 bg-slate-900/90 px-3.5 py-2 rounded-xl border border-slate-700/80 text-xs">
+            <!-- Prominent Target UPH Input -->
+            <div class="flex items-center gap-1.5 bg-indigo-950/75 px-2.5 py-1 rounded-lg border border-indigo-400/60">
+                <label for="ctrlTargetUph" class="text-indigo-300 font-extrabold whitespace-nowrap">
+                    <i class="fa-solid fa-bolt mr-1"></i>Target UPH:
+                </label>
+                <input id="ctrlTargetUph" type="number" min="50" max="500" step="10" value="330"
+                    class="w-16 bg-slate-950 text-white font-mono font-black text-center text-xs px-1.5 py-0.5 rounded border border-indigo-500/50 focus:outline-none focus:border-indigo-300">
+                <span class="text-slate-400 font-mono text-[11px]">pcs/h</span>
+                <button onclick="resetTargetUph()" id="btnResetUph" title="Reset to Line Bottleneck UPH"
+                    class="ml-1 px-1.5 py-0.5 rounded bg-indigo-500/25 hover:bg-indigo-500/45 text-indigo-200 font-mono text-[10px] font-bold border border-indigo-400/40 cursor-pointer transition">
+                    =330
+                </button>
+            </div>
+
             <!-- Prominent DUT Quantity Input -->
             <div class="flex items-center gap-1.5 bg-blue-950/70 px-2.5 py-1 rounded-lg border border-cyan-400/60">
                 <label for="ctrlDutQty" class="text-cyan-300 font-extrabold whitespace-nowrap">
@@ -107,6 +121,10 @@
 
         <!-- Right Actions -->
         <div class="flex items-center gap-2">
+            <button onclick="openStationModal()" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white flex items-center gap-1.5 shadow cursor-pointer transition">
+                <i class="fa-solid fa-plus"></i>
+                <span>Stations (<span id="hdrStationCount">12</span>)</span>
+            </button>
             <button onclick="toggleCanvasTheme()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 flex items-center gap-1.5 cursor-pointer transition">
                 <i id="themeBtnIcon" class="fa-solid fa-moon text-amber-300"></i>
                 <span id="themeBtnText">Dark Mode</span>
@@ -135,30 +153,163 @@
         <span id="toastText">Image copied to clipboard</span>
     </div>
 
+    <!-- ===================================================================== -->
+    <!-- CUSTOM STATION CONFIGURATION MODAL (ADD / DELETE / RESET)             -->
+    <!-- ===================================================================== -->
+    <div id="stationModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-[#0b1324] border border-cyan-500/40 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden">
+            <!-- Modal Header -->
+            <div class="px-5 py-3.5 border-b border-slate-700/80 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 flex items-center justify-center text-sm">
+                        <i class="fa-solid fa-sliders"></i>
+                    </span>
+                    <div>
+                        <h2 class="text-sm font-black text-white tracking-wide">Custom Station Configuration</h2>
+                        <p class="text-[11px] text-slate-400">Add new stations or remove existing ones — Canvas KPIs &amp; WIP chart update live</p>
+                    </div>
+                </div>
+                <button onclick="closeStationModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center cursor-pointer transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Add Station Form -->
+            <form id="addStationForm" onsubmit="handleAddStation(event)" class="p-4 bg-slate-900/80 border-b border-slate-700/80">
+                <div class="text-[11px] font-extrabold text-cyan-300 uppercase tracking-wider mb-2.5">
+                    <i class="fa-solid fa-circle-plus mr-1"></i>Add New Station
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-6 gap-2.5 text-xs">
+                    <div class="col-span-2 sm:col-span-2">
+                        <label class="block text-[10px] font-bold text-slate-400 mb-1">Station Name *</label>
+                        <input id="newStName" type="text" required placeholder="e.g. PROV / PACK"
+                            class="w-full bg-slate-950 text-white font-semibold px-2.5 py-1.5 rounded-lg border border-slate-700 focus:outline-none focus:border-cyan-400">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-400 mb-1">Slot</label>
+                        <input id="newStSlot" type="number" min="1" max="50" value="2" required
+                            class="w-full bg-slate-950 text-white font-mono font-bold px-2 py-1.5 rounded-lg border border-slate-700 focus:outline-none focus:border-cyan-400">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-400 mb-1">QPL</label>
+                        <input id="newStQpl" type="number" min="1" max="50" value="2" required
+                            class="w-full bg-slate-950 text-white font-mono font-bold px-2 py-1.5 rounded-lg border border-slate-700 focus:outline-none focus:border-cyan-400">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-400 mb-1">Full Load (pcs)</label>
+                        <input id="newStFullLoad" type="number" min="1" max="500" value="12" required
+                            class="w-full bg-slate-950 text-amber-300 font-mono font-bold px-2 py-1.5 rounded-lg border border-slate-700 focus:outline-none focus:border-cyan-400">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-400 mb-1">Test Time (s)</label>
+                        <input id="newStTime" type="number" min="1" max="3600" value="40" required
+                            class="w-full bg-slate-950 text-white font-mono font-bold px-2 py-1.5 rounded-lg border border-slate-700 focus:outline-none focus:border-cyan-400">
+                    </div>
+                </div>
+                <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 text-xs">
+                        <label for="newStUph" class="text-[11px] font-bold text-slate-400">Ref UPH (pcs/h):</label>
+                        <input id="newStUph" type="number" min="50" max="1000" value="350" required
+                            class="w-24 bg-slate-950 text-emerald-300 font-mono font-bold px-2.5 py-1 rounded-lg border border-slate-700 focus:outline-none focus:border-cyan-400">
+                        <span class="text-[11px] text-slate-500">Chambers = Slot × QPL</span>
+                    </div>
+                    <button type="submit" class="px-4 py-1.5 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 shadow cursor-pointer transition">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Add Station to Line</span>
+                    </button>
+                </div>
+            </form>
+
+            <!-- Current Stations Table -->
+            <div class="p-4 flex-1 overflow-y-auto">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold text-slate-300">Active Line Stations (<span id="modalStationCount" class="font-mono text-cyan-300">12</span>)</span>
+                    <button onclick="resetDefaultStations()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-slate-300 cursor-pointer transition">
+                        <i class="fa-solid fa-rotate-left mr-1"></i>Reset Default (12)
+                    </button>
+                </div>
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-slate-900 text-cyan-300 font-mono text-[10.5px] uppercase border-b border-slate-700">
+                            <th class="py-2 px-2.5">#</th>
+                            <th class="py-2 px-2.5">Station Name</th>
+                            <th class="py-2 px-2 text-center">Slot×QPL</th>
+                            <th class="py-2 px-2 text-center">Chambers</th>
+                            <th class="py-2 px-2 text-center">Full Load</th>
+                            <th class="py-2 px-2 text-center">Test Time</th>
+                            <th class="py-2 px-2 text-center">Ref UPH</th>
+                            <th class="py-2 px-2 text-center">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="stationModalTableBody" class="divide-y divide-slate-800 font-mono">
+                        <!-- Populated via JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-5 py-3 border-t border-slate-700/80 bg-slate-900/60 flex items-center justify-between">
+                <span id="modalSummaryText" class="text-[11px] font-mono text-slate-400">Total Full Load: 282 pcs · Total Chambers: 136</span>
+                <button onclick="closeStationModal()" class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold cursor-pointer transition">
+                    Done
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script>
         // =====================================================================
         // 1. DATA MODEL & STATE
         // =====================================================================
-        const STATIONS = [
-            { name: 'Runin log AOI', slot: 4,  qpl: 1, fullLoad: 10, testTime: 20,  uph: 370 },
-            { name: 'DS COMBO',      slot: 10, qpl: 4, fullLoad: 80, testTime: 320, uph: 370, high: true },
+        const DEFAULT_STATIONS = [
+            { name: 'Runin AOI',     slot: 4,  qpl: 1, fullLoad: 10, testTime: 20,  uph: 370 },
+            { name: 'CDS COMBO',     slot: 10, qpl: 4, fullLoad: 80, testTime: 320, uph: 370 },
             { name: 'WU-COMBO',      slot: 2,  qpl: 4, fullLoad: 16, testTime: 55,  uph: 380 },
-            { name: 'QT COMBO',      slot: 2,  qpl: 8, fullLoad: 32, testTime: 135, uph: 350, high: true },
-            { name: 'Audio COMBO',   slot: 1,  qpl: 4, fullLoad: 8,  testTime: 25,  uph: 330, bottleneck: true },
-            { name: 'RF WBT',        slot: 1,  qpl: 4, fullLoad: 8,  testTime: 25,  uph: 350 },
+            { name: 'QT COMBO',      slot: 2,  qpl: 8, fullLoad: 32, testTime: 135, uph: 350 },
+            { name: 'Audio COMBO',   slot: 1,  qpl: 4, fullLoad: 8,  testTime: 25,  uph: 330 },
+            { name: 'RF WIFI',       slot: 1,  qpl: 4, fullLoad: 8,  testTime: 25,  uph: 350 },
             { name: 'RF CELL',       slot: 1,  qpl: 4, fullLoad: 8,  testTime: 45,  uph: 350 },
             { name: 'OIS auto',      slot: 2,  qpl: 2, fullLoad: 8,  testTime: 45,  uph: 370 },
             { name: 'CAM COMBO2',    slot: 1,  qpl: 4, fullLoad: 8,  testTime: 26,  uph: 350 },
             { name: 'CAM COMBO3',    slot: 1,  qpl: 4, fullLoad: 8,  testTime: 25,  uph: 360 },
             { name: 'IMU6 COMBO',    slot: 6,  qpl: 2, fullLoad: 24, testTime: 60,  uph: 370 },
-            { name: 'IMUT COMBO',    slot: 16, qpl: 2, fullLoad: 72, testTime: 330, uph: 383, high: true }
+            { name: 'IMUT COMBO',    slot: 16, qpl: 2, fullLoad: 72, testTime: 330, uph: 383 }
         ];
 
-        const TOTAL_CHAMBERS = STATIONS.reduce((s, x) => s + x.slot * x.qpl, 0); // 136
-        const TOTAL_FULL_LOAD = STATIONS.reduce((s, x) => s + x.fullLoad, 0);    // 282
-        const TARGET_BOTTLENECK_UPH = 330;
+        let stations = DEFAULT_STATIONS.map(s => ({ ...s }));
         const MIN_FLOW_BUF = 44;
         const MIN_OP_BUF = 40;
+
+        function getLineStats() {
+            const count = stations.length;
+            const totalChambers = stations.reduce((s, x) => s + (x.slot * x.qpl), 0);
+            const totalFullLoad = stations.reduce((s, x) => s + x.fullLoad, 0);
+            const totalTestTime = stations.reduce((s, x) => s + x.testTime, 0);
+            const bottleneckUph = Math.min(...stations.map(x => x.uph));
+            const maxStationLoad = Math.max(...stations.map(x => x.fullLoad), 10);
+
+            // Identify top 3 highest Full Load stations dynamically
+            const sortedByLoad = stations
+                .map((s, idx) => ({ idx, name: s.name, fullLoad: s.fullLoad, testTime: s.testTime }))
+                .sort((a, b) => b.fullLoad - a.fullLoad);
+            const top3 = sortedByLoad.slice(0, Math.min(3, count));
+            const top3IdxSet = new Set(top3.map(x => x.idx));
+            const top3LoadSum = top3.reduce((s, x) => s + x.fullLoad, 0);
+            const top3Pct = totalFullLoad > 0 ? ((top3LoadSum / totalFullLoad) * 100).toFixed(1) : '0.0';
+
+            return {
+                count,
+                totalChambers,
+                totalFullLoad,
+                totalTestTime,
+                totalTestMin: (totalTestTime / 60).toFixed(1),
+                bottleneckUph,
+                maxStationLoad,
+                top3,
+                top3IdxSet,
+                top3Pct
+            };
+        }
 
         // Logical Canvas Dimensions (2x backing store for ultra-sharp PNG export)
         const CW = 1440;
@@ -166,8 +317,9 @@
         const DPR = 2;
 
         const state = {
-            theme: 'light', // 'light' | 'dark'
-            dutQty: 370,    // User-entered DUT quantity for live simulation
+            theme: 'light',  // 'light' | 'dark'
+            targetUph: 330,  // User-defined Target UPH (pcs/h)
+            dutQty: 370,     // User-entered DUT quantity for live simulation
             sparePct: 13,
             opBuf: 50,
             runinExtra: 0,
@@ -237,13 +389,26 @@
         };
 
         // =====================================================================
-        // 2. SYNCHRONOUS CALCULATION ENGINE
+        // 2. SYNCHRONOUS CALCULATION ENGINE (SCALED BY CUSTOM TARGET UPH)
         // =====================================================================
         function computeMetrics() {
-            const spareQty = Math.round((TOTAL_FULL_LOAD + state.runinExtra) * (state.sparePct / 100));
-            const recTotal = TOTAL_FULL_LOAD + state.opBuf + spareQty + state.runinExtra;
-            const minTotal = TOTAL_CHAMBERS + MIN_FLOW_BUF + MIN_OP_BUF + state.runinExtra;
+            const L = getLineStats();
+            const targetUph = Math.max(10, state.targetUph);
+            const uphRatio = targetUph / Math.max(L.bottleneckUph, 1);
+            const exceedsBottleneck = targetUph > L.bottleneckUph;
+
+            // Scale line WIP & OP loop buffers proportionally via Little's Law (WIP = UPH * CycleTime)
+            const scaledFullLoad = Math.round(L.totalFullLoad * uphRatio);
+            const scaledChambers = Math.round(L.totalChambers * uphRatio);
+            const scaledFlowBuf = Math.round(MIN_FLOW_BUF * uphRatio);
+            const effOpBuf = Math.round(state.opBuf * uphRatio);
+            const effMinOpBuf = Math.round(MIN_OP_BUF * uphRatio);
+
+            const spareQty = Math.round((scaledFullLoad + state.runinExtra) * (state.sparePct / 100));
+            const recTotal = scaledFullLoad + effOpBuf + spareQty + state.runinExtra;
+            const minTotal = scaledChambers + scaledFlowBuf + effMinOpBuf + state.runinExtra;
             const dutQty = Math.max(0, state.dutQty);
+            const taktSec = (3600 / targetUph).toFixed(1);
 
             const diffRec = dutQty - recTotal;
             const diffMin = dutQty - minTotal;
@@ -256,26 +421,36 @@
                 statusBg = '#D1FAE5';
                 statusColor = '#065F46';
                 statusBorder = '#10B981';
-                estUph = TARGET_BOTTLENECK_UPH;
-                riskNote = `Full-load loop ready (+${diffRec} spare margin)`;
+                estUph = targetUph;
+                riskNote = `Target ${targetUph} UPH ready (+${diffRec} spare margin)`;
             } else if (dutQty >= minTotal) {
                 statusLabel = 'MARGINAL · LOW BUFFER';
                 statusBg = '#FEF3C7';
                 statusColor = '#92400E';
                 statusBorder = '#F59E0B';
                 const ratio = (dutQty - minTotal) / Math.max(recTotal - minTotal, 1);
-                estUph = Math.round(TARGET_BOTTLENECK_UPH * (0.86 + 0.14 * ratio));
+                estUph = Math.round(targetUph * (0.86 + 0.14 * ratio));
                 riskNote = `${Math.abs(diffRec)} pcs short of Rec. (Low charging/NG buffer)`;
             } else {
                 statusLabel = 'SHORTFALL · STARVATION';
                 statusBg = '#FEE2E2';
                 statusColor = '#991B1B';
                 statusBorder = '#EF4444';
-                estUph = Math.max(0, Math.round(TARGET_BOTTLENECK_UPH * (dutQty / Math.max(minTotal, 1)) * 0.84));
+                estUph = Math.max(0, Math.round(targetUph * (dutQty / Math.max(minTotal, 1)) * 0.84));
                 riskNote = `${Math.abs(diffMin)} pcs below Minimum (Line will starve)`;
             }
 
             return {
+                lineStats: L,
+                targetUph,
+                uphRatio,
+                exceedsBottleneck,
+                scaledFullLoad,
+                scaledChambers,
+                scaledFlowBuf,
+                effOpBuf,
+                effMinOpBuf,
+                taktSec,
                 spareQty,
                 recTotal,
                 minTotal,
@@ -346,6 +521,7 @@
         function renderDashboard() {
             const T = THEMES[state.theme];
             const M = computeMetrics();
+            const L = M.lineStats;
 
             ctx.save();
             ctx.scale(DPR, DPR);
@@ -368,12 +544,15 @@
 
             ctx.fillStyle = T.headerSub;
             ctx.font = '500 13px "Inter", sans-serif';
-            ctx.fillText('Estimated from 12-Station Full Load (282 pcs) & 3-OP Closed-Loop Handling · Bottleneck Ref. UPH: 330 pcs/h', 58, 68);
+            ctx.fillText(`Custom Target UPH: ${M.targetUph} pcs/h (${M.taktSec}s/DUT) · Scaled ${L.count}-Stn Load: ${M.scaledFullLoad} pcs · Line Bottleneck Ref: ${L.bottleneckUph} pcs/h`, 58, 68);
 
             // Right Header Badges
-            drawPill(1030, 48, 'CLIENT PROPOSAL', '#2563EB', '#FFFFFF', '800 11px "Inter", sans-serif', 12, 26);
-            drawPill(1172, 48, '12 STATIONS · <45m · 3 OP', '#1E293B', '#67E8F9', '700 11px "JetBrains Mono", sans-serif', 12, 26);
-
+            const uphBadgeText = M.exceedsBottleneck ? `TARGET ${M.targetUph} UPH (>${L.bottleneckUph} BN)` : `TARGET ${M.targetUph} UPH`;
+            const uphBadgeBg = M.exceedsBottleneck ? '#D97706' : '#2563EB';
+            ctx.font = '800 11px "Inter", sans-serif';
+            const uphBadgeW = ctx.measureText(uphBadgeText).width + 24;
+            drawPill(1162 - uphBadgeW, 48, uphBadgeText, uphBadgeBg, '#FFFFFF', '800 11px "Inter", sans-serif', 12, 26);
+            drawPill(1172, 48, `${L.count} STATIONS · <45m · 3 OP`, '#1E293B', '#67E8F9', '700 11px "JetBrains Mono", sans-serif', 12, 26);
             // -----------------------------------------------------------------
             // SECTION B: 3 HERO KPI CARDS (y=118, h=156)
             // -----------------------------------------------------------------
@@ -389,7 +568,7 @@
 
             ctx.fillStyle = '#DBEAFE';
             ctx.font = '700 12.5px "Inter", sans-serif';
-            ctx.fillText('★ RECOMMENDED QTY (STABLE LOOP)', 46, kpiY + 20);
+            ctx.fillText(`★ RECOMMENDED QTY (@ ${M.targetUph} UPH)`, 46, kpiY + 20);
             drawPill(380, kpiY + 16, 'PRIMARY', 'rgba(255,255,255,0.2)', '#FDE68A', '800 10.5px "Inter", sans-serif', 10, 22);
 
             ctx.fillStyle = '#FFFFFF';
@@ -400,7 +579,8 @@
             ctx.fillStyle = '#BFDBFE';
             ctx.fillText('pcs', 54 + recNumW, kpiY + 76);
 
-            drawPill(318, kpiY + 72, `Range ${M.recTotal - 10}~${M.recTotal + 10}`, 'rgba(0,0,0,0.25)', '#FFFFFF', '700 11px "JetBrains Mono", sans-serif', 10, 24);
+            const recPad = Math.max(5, Math.round(M.recTotal * 0.03));
+            drawPill(318, kpiY + 72, `Range ${M.recTotal - recPad}~${M.recTotal + recPad}`, 'rgba(0,0,0,0.25)', '#FFFFFF', '700 11px "JetBrains Mono", sans-serif', 10, 24);
 
             ctx.strokeStyle = 'rgba(255,255,255,0.22)';
             ctx.beginPath();
@@ -411,8 +591,8 @@
             ctx.fillStyle = '#E0F2FE';
             ctx.font = '600 11.5px "JetBrains Mono", sans-serif';
             const recFormulaText = state.runinExtra > 0
-                ? `${TOTAL_FULL_LOAD}(12Stn) + ${state.runinExtra}(Runin) + ${state.opBuf}(OP) + ${M.spareQty}(Spare)`
-                : `Mix: ${TOTAL_FULL_LOAD}(FullLoad) + ${state.opBuf}(3-OP) + ${M.spareQty}(Spare ${state.sparePct}%)`;
+                ? `${M.scaledFullLoad}(${L.count}Stn) + ${state.runinExtra}(Runin) + ${M.effOpBuf}(OP) + ${M.spareQty}(Spare)`
+                : `Mix: ${M.scaledFullLoad}(Load) + ${M.effOpBuf}(3-OP) + ${M.spareQty}(Spare ${state.sparePct}%)`;
             ctx.fillText(recFormulaText, 46, kpiY + 126);
 
             // --- KPI Card 2: Minimum Quantity ---
@@ -421,7 +601,7 @@
 
             ctx.fillStyle = T.minText;
             ctx.font = '800 12.5px "Inter", sans-serif';
-            ctx.fillText('▲ MINIMUM QTY (NO-STARVATION FLOOR)', kpi2X + 22, kpiY + 20);
+            ctx.fillText(`▲ MINIMUM QTY (@ ${M.targetUph} UPH)`, kpi2X + 22, kpiY + 20);
             drawPill(kpi2X + 340, kpiY + 16, 'ZERO BUFFER', '#FEF3C7', '#92400E', '800 10px "Inter", sans-serif', 9, 22);
 
             ctx.fillStyle = T.textPrimary;
@@ -434,13 +614,13 @@
 
             ctx.fillStyle = T.textSecondary;
             ctx.font = '500 11.5px "Inter", sans-serif';
-            ctx.fillText('Feeds 12 chambers only; any NG pull or low battery starves line', kpi2X + 22, kpiY + 104);
+            ctx.fillText('Feeds active chambers only; any NG pull or low battery starves line', kpi2X + 22, kpiY + 104);
 
             ctx.fillStyle = T.minText;
             ctx.font = '700 11.5px "JetBrains Mono", sans-serif';
             const minFormulaText = state.runinExtra > 0
-                ? `${TOTAL_CHAMBERS}(Chm) + ${MIN_FLOW_BUF}(Flow) + ${MIN_OP_BUF}(OP) + ${state.runinExtra}(Runin)`
-                : `Mix: ${TOTAL_CHAMBERS}(Chambers) + ${MIN_FLOW_BUF}(Flow) + ${MIN_OP_BUF}(OP Min)`;
+                ? `${M.scaledChambers}(Chm) + ${M.scaledFlowBuf}(Flow) + ${M.effMinOpBuf}(OP) + ${state.runinExtra}(Runin)`
+                : `Mix: ${M.scaledChambers}(Chambers) + ${M.scaledFlowBuf}(Flow) + ${M.effMinOpBuf}(OP Min)`;
             ctx.fillText(minFormulaText, kpi2X + 22, kpiY + 126);
 
             // --- KPI Card 3: Live Input DUT Simulation ---
@@ -473,7 +653,7 @@
             drawCard(kpi3X + 232, kpiY + 48, 200, 68, T.insetBg, T.cardBorder, 10);
             ctx.fillStyle = T.textMuted;
             ctx.font = '700 10.5px "Inter", sans-serif';
-            ctx.fillText('Est. UPH / Gap to Rec.', kpi3X + 244, kpiY + 57);
+            ctx.fillText(`Est. UPH (Target ${M.targetUph}) / Gap`, kpi3X + 244, kpiY + 57);
             ctx.fillStyle = T.textPrimary;
             ctx.font = '900 28px "JetBrains Mono", monospace';
             ctx.fillText(`${M.estUph}`, kpi3X + 244, kpiY + 77);
@@ -489,24 +669,23 @@
             ctx.fillText(M.riskNote, kpi3X + 22, kpiY + 127);
 
             // -----------------------------------------------------------------
-            // SECTION C: MIDDLE SPLIT (y=292, h=468)
-            // Left: 12-Station WIP Bar Chart (w=760)
-            // Right: Composition Comparison (h=204) + Animated 3-OP Loop (h=248)
+            // SECTION C: MIDDLE SPLIT (Left Station WIP Chart + Right Stack & 3-OP)
             // -----------------------------------------------------------------
-            const midY = 292;
+            const midY = 290;
             const midH = 468;
             const leftW = 760;
 
-            // --- LEFT PANEL: 12-Station Horizontal Bar Chart ---
+            // --- LEFT PANEL: Dynamic N-Station Horizontal Bar Chart ---
             drawCard(24, midY, leftW, midH, T.cardBg, T.cardBorder, 16, 1.5);
 
             ctx.fillStyle = T.textPrimary;
             ctx.font = '800 16px "Inter", sans-serif';
-            ctx.fillText('Station WIP Distribution (12-Station Full Load = 282 pcs)', 46, midY + 20);
+            ctx.fillText(`Station WIP Distribution (${L.count} Stns · Scaled Load = ${M.scaledFullLoad} pcs @ ${M.targetUph} UPH)`, 46, midY + 20);
 
+            const top3Summary = L.top3.map(x => `${x.name.split(' ')[0]} ${Math.round(x.fullLoad * M.uphRatio)}`).join(' · ');
             ctx.fillStyle = T.textSecondary;
             ctx.font = '500 12px "Inter", sans-serif';
-            ctx.fillText('Top 3 long-test stations (DS 80 · IMUT 72 · QT 32) consume 65.2% of total WIP — hover bar for specs', 46, midY + 44);
+            ctx.fillText(`Top ${L.top3.length} high-WIP stations (${top3Summary}) consume ${L.top3Pct}% of WIP — hover bar for specs`, 46, midY + 44);
 
             // Legend for Chart
             const legY = midY + 70;
@@ -521,78 +700,87 @@
             drawCard(404, legY, 12, 12, 'rgba(15,23,42,0.28)', '#FFFFFF', 3);
             ctx.fillText('Dark Inner = Active Chambers (Slot×QPL)', 422, legY + 1);
 
-            // Draw 12 Bars
+            // Draw Dynamic Bars (auto-scaled row height to fit all stations cleanly)
             stationBarRects = [];
             const chartX = 192;
             const chartW = 478;
             const startY = midY + 96;
-            const rowH = 29.5;
-            const maxLoad = 80;
+            const availH = 354;
+            const rowH = Math.min(29.5, availH / Math.max(L.count, 1));
+            const barH = Math.max(10, Math.min(18, rowH - 8));
+            const fontSz = rowH < 21 ? 10 : 12;
+            const maxLoad = Math.max(40, Math.ceil((L.maxStationLoad * M.uphRatio) / 20) * 20);
 
-            // Subtle vertical grid lines (0, 20, 40, 60, 80)
-            [0, 20, 40, 60, 80].forEach(val => {
-                const gx = chartX + (val / maxLoad) * chartW;
+            // Subtle vertical grid lines (0, 25%, 50%, 75%, 100% of maxLoad)
+            [0, 0.25, 0.5, 0.75, 1].forEach(frac => {
+                const val = Math.round(maxLoad * frac);
+                const gx = chartX + frac * chartW;
                 ctx.strokeStyle = T.gridLine;
                 ctx.lineWidth = 1;
                 ctx.beginPath();
                 ctx.moveTo(gx, startY - 4);
-                ctx.lineTo(gx, startY + 12 * rowH - 6);
+                ctx.lineTo(gx, startY + L.count * rowH - 4);
                 ctx.stroke();
 
                 ctx.fillStyle = T.textMuted;
                 ctx.font = '600 10px "JetBrains Mono", monospace';
                 ctx.textAlign = 'center';
-                ctx.fillText(`${val}`, gx, startY + 12 * rowH - 2);
+                ctx.fillText(`${val}`, gx, startY + L.count * rowH);
             });
             ctx.textAlign = 'left';
 
-            STATIONS.forEach((st, i) => {
+            stations.forEach((st, i) => {
                 const ry = startY + i * rowH;
-                const chambers = st.slot * st.qpl;
-                const fullW = (st.fullLoad / maxLoad) * chartW;
-                const chmW = (chambers / maxLoad) * chartW;
+                const isHigh = L.top3IdxSet.has(i);
+                const isBn = st.uph === L.bottleneckUph;
+                const scaledLoad = Math.round(st.fullLoad * M.uphRatio);
+                const scaledChm = Math.round((st.slot * st.qpl) * M.uphRatio);
+                const fullW = (scaledLoad / maxLoad) * chartW;
+                const chmW = (scaledChm / maxLoad) * chartW;
                 const isHover = state.hoveredStationIdx === i;
+                const midRowY = ry + rowH / 2 - 1;
+                const barTopY = midRowY - barH / 2;
 
-                stationBarRects.push({ x: 38, y: ry - 2, w: leftW - 28, h: rowH - 2, idx: i });
+                stationBarRects.push({ x: 38, y: ry, w: leftW - 28, h: rowH, idx: i });
 
                 if (isHover) {
-                    drawCard(36, ry - 3, leftW - 24, rowH - 2, state.theme === 'dark' ? 'rgba(56,189,248,0.12)' : '#EFF6FF', null, 6);
+                    drawCard(36, ry - 1, leftW - 24, rowH, state.theme === 'dark' ? 'rgba(56,189,248,0.12)' : '#EFF6FF', null, 6);
                 }
 
                 // Station Label
-                ctx.fillStyle = st.high ? (state.theme === 'dark' ? '#FBBF24' : '#C2410C') : st.bottleneck ? '#EF4444' : T.textPrimary;
-                ctx.font = (st.high || st.bottleneck || isHover) ? '800 12px "Inter", sans-serif' : '600 12px "Inter", sans-serif';
+                ctx.fillStyle = isHigh ? (state.theme === 'dark' ? '#FBBF24' : '#C2410C') : isBn ? '#EF4444' : T.textPrimary;
+                ctx.font = (isHigh || isBn || isHover) ? `800 ${fontSz}px "Inter", sans-serif` : `600 ${fontSz}px "Inter", sans-serif`;
                 ctx.textBaseline = 'middle';
-                const labelTxt = st.bottleneck ? `${st.name} (BN)` : st.name;
-                ctx.fillText(labelTxt, 46, ry + 10);
+                const labelTxt = isBn ? `${st.name} (BN)` : st.name;
+                ctx.fillText(labelTxt, 46, midRowY);
 
                 // Bar Background Track
-                drawCard(chartX, ry + 1, chartW, 18, T.barTrack, null, 5);
+                drawCard(chartX, barTopY, chartW, barH, T.barTrack, null, 5);
 
-                // Full Load Bar
+                // Scaled Full Load Bar
                 const barGrad = ctx.createLinearGradient(chartX, ry, chartX + fullW, ry);
-                if (st.high) {
+                if (isHigh) {
                     barGrad.addColorStop(0, T.barHighA);
                     barGrad.addColorStop(1, T.barHighB);
                 } else {
                     barGrad.addColorStop(0, T.barNormalA);
                     barGrad.addColorStop(1, T.barNormalB);
                 }
-                drawCard(chartX, ry + 1, Math.max(fullW, 6), 18, barGrad, null, 5);
+                drawCard(chartX, barTopY, Math.max(fullW, 6), barH, barGrad, null, 5);
 
-                // Actual Chamber Overlay
-                drawCard(chartX, ry + 1, Math.max(chmW, 4), 18, state.theme === 'dark' ? 'rgba(255,255,255,0.22)' : 'rgba(15,23,42,0.22)', null, 5);
+                // Scaled Active Chamber Overlay
+                drawCard(chartX, barTopY, Math.max(chmW, 4), barH, state.theme === 'dark' ? 'rgba(255,255,255,0.22)' : 'rgba(15,23,42,0.22)', null, 5);
                 ctx.fillStyle = '#FFFFFF';
-                ctx.fillRect(chartX + chmW - 1.5, ry + 1, 2, 18);
+                ctx.fillRect(chartX + Math.max(chmW, 4) - 1.5, barTopY, 2, barH);
 
                 // Right Value Text
-                ctx.fillStyle = st.high ? (state.theme === 'dark' ? '#FBBF24' : '#C2410C') : T.textPrimary;
-                ctx.font = '800 12px "JetBrains Mono", monospace';
+                ctx.fillStyle = isHigh ? (state.theme === 'dark' ? '#FBBF24' : '#C2410C') : T.textPrimary;
+                ctx.font = `800 ${fontSz}px "JetBrains Mono", monospace`;
                 ctx.textAlign = 'right';
-                ctx.fillText(`${st.fullLoad} pcs`, 762, ry + 10);
+                ctx.fillText(`${scaledLoad} pcs`, 762, midRowY);
                 ctx.fillStyle = T.textMuted;
-                ctx.font = '500 10px "JetBrains Mono", monospace';
-                ctx.fillText(`(${chambers})`, 710, ry + 10);
+                ctx.font = `500 ${Math.max(9, fontSz - 2)}px "JetBrains Mono", monospace`;
+                ctx.fillText(`(${scaledChm})`, 710, midRowY);
                 ctx.textAlign = 'left';
                 ctx.textBaseline = 'top';
             });
@@ -645,22 +833,23 @@
                     }
                     curX += sw;
                 });
+
                 ctx.restore();
                 ctx.textAlign = 'left';
                 ctx.textBaseline = 'top';
             }
 
-            drawStackedBar(midY + 50, 'Recommended (Stable Full-Load Loop)', M.recTotal, state.theme === 'dark' ? '#38BDF8' : '#1D4ED8', [
-                { val: TOTAL_FULL_LOAD, color: '#2563EB' },
-                { val: state.opBuf, color: '#10B981' },
+            drawStackedBar(midY + 50, `Recommended (Stable Loop @ ${M.targetUph} UPH)`, M.recTotal, state.theme === 'dark' ? '#38BDF8' : '#1D4ED8', [
+                { val: M.scaledFullLoad, color: '#2563EB' },
+                { val: M.effOpBuf, color: '#10B981' },
                 { val: M.spareQty, color: '#F59E0B' },
                 { val: state.runinExtra, color: '#9333EA' }
             ]);
 
-            drawStackedBar(midY + 112, 'Minimum (No-Starvation Baseline)', M.minTotal, T.minText, [
-                { val: TOTAL_CHAMBERS, color: '#2563EB' },
-                { val: MIN_FLOW_BUF, color: '#38BDF8' },
-                { val: MIN_OP_BUF, color: '#10B981' },
+            drawStackedBar(midY + 112, `Minimum (No-Starvation @ ${M.targetUph} UPH)`, M.minTotal, T.minText, [
+                { val: M.scaledChambers, color: '#2563EB' },
+                { val: M.scaledFlowBuf, color: '#38BDF8' },
+                { val: M.effMinOpBuf, color: '#10B981' },
                 { val: state.runinExtra, color: '#9333EA' }
             ]);
 
@@ -742,7 +931,7 @@
             ctx.fillStyle = T.textPrimary;
             ctx.font = '800 11px "JetBrains Mono", "Inter", sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText('12-Station Automated Line (Full Load 282 pcs) ──▶', (lineStartX + lineEndX) / 2, lineY - 26);
+            ctx.fillText(`${L.count}-Station Automated Line (Scaled Load ${M.scaledFullLoad} pcs @ ${M.targetUph} UPH) ──▶`, (lineStartX + lineEndX) / 2, lineY - 26);
 
             // OP 1 Node (Left: FATP In)
             drawCard(rightX + 22, opY + 52, 86, 52, '#2563EB', null, 10);
@@ -796,10 +985,11 @@
             ctx.textAlign = 'left';
             const subBoxY = opY + 178;
             const subBoxW = (rightW - 60) / 3;
+            const perOpQty = Math.round(M.effOpBuf / 3);
             const opNotes = [
-                { t: 'OP 1 Input Staging', v: '15~20 pcs', d: '~10s per DUT load', col: '#2563EB' },
-                { t: 'OP 2 Unload/Charge', v: '15~20 pcs', d: 'Sort NG / Swap <30%', col: '#059669' },
-                { t: 'OP 3 Cart Transit',  v: '15~20 pcs', d: '90m round-trip ~3m', col: '#D97706' }
+                { t: 'OP 1 · Load',   v: `~${perOpQty} pcs`, d: `Feed 1 DUT / ${M.taktSec}s`, col: '#2563EB' },
+                { t: 'OP 2 · Unload', v: `~${perOpQty} pcs`, d: 'Sort NG & swap <30% bat',    col: '#059669' },
+                { t: 'OP 3 · Return', v: `~${perOpQty} pcs`, d: '45m cart loop (~3.5m/trip)', col: '#D97706' }
             ];
             opNotes.forEach((n, idx) => {
                 const bx = rightX + 22 + idx * (subBoxW + 8);
@@ -821,10 +1011,11 @@
             const footY = 776;
             drawCard(24, footY, 1392, 64, T.cardBg, T.cardBorder, 14, 1.5);
 
+            const topDesc = L.top3.map(x => `${x.name.split(' ')[0]} (${x.testTime}s)`).join(', ');
             const takeaways = [
-                { num: '01', col: '#2563EB', title: 'Saturate Long-Test Stations', desc: 'DS (320s), IMUT (330s) & QT (135s) need full WIP to prevent starvation' },
-                { num: '02', col: '#059669', title: 'Absorb 45m Return Transit',   desc: '3 OPs (1 In, 1 Out, 1 Cart) hold ~50 pcs for continuous tray handoff' },
-                { num: '03', col: '#D97706', title: '10–15% Charging & NG Spare',  desc: '18.5 min/loop drains battery; spares sustain 330+ UPH stress runs' }
+                { num: '01', col: '#2563EB', title: 'Saturate Long-Test Stations', desc: `${topDesc} need full WIP to prevent starvation` },
+                { num: '02', col: '#059669', title: 'Absorb 45m Return Transit',   desc: `3 OPs (1 In, 1 Out, 1 Cart) hold ~${M.effOpBuf} pcs for continuous tray handoff` },
+                { num: '03', col: '#D97706', title: '10–15% Charging & NG Spare',  desc: `${L.totalTestMin} min/loop drains battery; spares sustain ${M.targetUph}+ UPH stress runs` }
             ];
             takeaways.forEach((tk, idx) => {
                 const tx = 44 + idx * 460;
@@ -846,25 +1037,28 @@
             // -----------------------------------------------------------------
             // SECTION E: INTERACTIVE FLOATING TOOLTIP (If Hovering Station Bar)
             // -----------------------------------------------------------------
-            if (state.hoveredStationIdx >= 0) {
-                const st = STATIONS[state.hoveredStationIdx];
-                const chambers = st.slot * st.qpl;
-                const tw = 262;
-                const th = 96;
+            if (state.hoveredStationIdx >= 0 && stations[state.hoveredStationIdx]) {
+                const st = stations[state.hoveredStationIdx];
+                const isBn = st.uph === L.bottleneckUph;
+                const baseChambers = st.slot * st.qpl;
+                const scaledLoad = Math.round(st.fullLoad * M.uphRatio);
+                const scaledChm = Math.round(baseChambers * M.uphRatio);
+                const tw = 278;
+                const th = 100;
                 const tx = Math.min(state.mouseX + 18, CW - tw - 24);
                 const ty = Math.max(state.mouseY - th / 2, 24);
 
                 drawCard(tx, ty, tw, th, T.tooltipBg, '#38BDF8', 10, 1.5);
                 ctx.fillStyle = '#38BDF8';
                 ctx.font = '800 13px "Inter", sans-serif';
-                ctx.fillText(`${st.name}${st.bottleneck ? ' (Bottleneck)' : ''}`, tx + 14, ty + 12);
+                ctx.fillText(`${st.name}${isBn ? ' (Bottleneck)' : ''}`, tx + 14, ty + 12);
 
                 ctx.fillStyle = T.tooltipText;
                 ctx.font = '600 11px "JetBrains Mono", sans-serif';
-                ctx.fillText(`Full Load: ${st.fullLoad} pcs | Chm: ${chambers} (${st.slot}×${st.qpl})`, tx + 14, ty + 38);
-                ctx.fillText(`Test Time: ${st.testTime} sec`, tx + 14, ty + 58);
+                ctx.fillText(`@${M.targetUph} UPH: ${scaledLoad} pcs (Chm ${scaledChm})`, tx + 14, ty + 38);
+                ctx.fillText(`Base ${L.bottleneckUph}: ${st.fullLoad} pcs | Time: ${st.testTime}s`, tx + 14, ty + 58);
                 ctx.fillStyle = '#34D399';
-                ctx.fillText(`Ref UPH:   ${st.uph} pcs/h`, tx + 14, ty + 76);
+                ctx.fillText(`Spec Ref UPH: ${st.uph} pcs/h`, tx + 14, ty + 78);
             }
 
             ctx.restore();
@@ -904,6 +1098,117 @@
         canvas.addEventListener('mouseleave', () => {
             state.hoveredStationIdx = -1;
             canvas.style.cursor = 'default';
+        });
+
+        // Target UPH Input (Synchronous Live Calculation)
+        const targetUphEl = document.getElementById('ctrlTargetUph');
+        targetUphEl.addEventListener('input', (e) => {
+            const val = parseInt(e.target.value, 10);
+            state.targetUph = isNaN(val) ? 50 : Math.max(10, Math.min(600, val));
+        });
+
+        function resetTargetUph() {
+            const L = getLineStats();
+            state.targetUph = L.bottleneckUph;
+            targetUphEl.value = L.bottleneckUph;
+            showToast(`Target UPH reset to Line Bottleneck (${L.bottleneckUph} pcs/h)`);
+        }
+
+        // =====================================================================
+        // 6. CUSTOM STATION MODAL (ADD / DELETE / RESET)
+        // =====================================================================
+        function syncStationBadges() {
+            const L = getLineStats();
+            document.getElementById('hdrStationCount').textContent = L.count;
+            document.getElementById('btnResetUph').textContent = `=${L.bottleneckUph}`;
+            const modalCnt = document.getElementById('modalStationCount');
+            if (modalCnt) modalCnt.textContent = L.count;
+            const summary = document.getElementById('modalSummaryText');
+            if (summary) {
+                summary.textContent = `Total Full Load: ${L.totalFullLoad} pcs · Total Chambers: ${L.totalChambers} · Bottleneck: ${L.bottleneckUph} pcs/h`;
+            }
+        }
+
+        function renderStationModalTable() {
+            const L = getLineStats();
+            const tbody = document.getElementById('stationModalTableBody');
+            tbody.innerHTML = stations.map((st, idx) => {
+                const isBn = st.uph === L.bottleneckUph;
+                const chm = st.slot * st.qpl;
+                return `
+                <tr class="hover:bg-slate-800/50 transition">
+                    <td class="py-1.5 px-2.5 text-slate-500">${String(idx + 1).padStart(2, '0')}</td>
+                    <td class="py-1.5 px-2.5 font-sans font-bold text-white">
+                        ${st.name} ${isBn ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-red-500/20 text-red-300 font-mono text-[9.5px]">BN</span>' : ''}
+                    </td>
+                    <td class="py-1.5 px-2 text-center text-slate-300">${st.slot} × ${st.qpl}</td>
+                    <td class="py-1.5 px-2 text-center text-cyan-300 font-bold">${chm}</td>
+                    <td class="py-1.5 px-2 text-center text-amber-300 font-bold">${st.fullLoad}</td>
+                    <td class="py-1.5 px-2 text-center text-slate-300">${st.testTime}s</td>
+                    <td class="py-1.5 px-2 text-center ${isBn ? 'text-red-300 font-extrabold' : 'text-emerald-300'}">${st.uph}</td>
+                    <td class="py-1.5 px-2 text-center">
+                        <button onclick="deleteStation(${idx})" title="Remove station"
+                            class="px-2 py-1 rounded bg-red-500/15 hover:bg-red-500/35 text-red-300 border border-red-500/30 cursor-pointer transition">
+                            <i class="fa-solid fa-trash-can text-[10px]"></i>
+                        </button>
+                    </td>
+                </tr>`;
+            }).join('');
+            syncStationBadges();
+        }
+
+        function openStationModal() {
+            const modal = document.getElementById('stationModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            renderStationModalTable();
+            document.getElementById('newStName').focus();
+        }
+
+        function closeStationModal() {
+            const modal = document.getElementById('stationModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleAddStation(e) {
+            e.preventDefault();
+            const name = document.getElementById('newStName').value.trim();
+            const slot = Math.max(1, parseInt(document.getElementById('newStSlot').value, 10) || 1);
+            const qpl = Math.max(1, parseInt(document.getElementById('newStQpl').value, 10) || 1);
+            const fullLoad = Math.max(1, parseInt(document.getElementById('newStFullLoad').value, 10) || (slot * qpl));
+            const testTime = Math.max(1, parseInt(document.getElementById('newStTime').value, 10) || 30);
+            const uph = Math.max(50, parseInt(document.getElementById('newStUph').value, 10) || 350);
+
+            if (!name) return;
+
+            stations.push({ name, slot, qpl, fullLoad, testTime, uph });
+            document.getElementById('newStName').value = '';
+            renderStationModalTable();
+            showToast(`Added "${name}" (+${fullLoad} pcs load) — Dashboard updated!`);
+        }
+
+        function deleteStation(idx) {
+            if (stations.length <= 1) {
+                showToast('At least 1 station is required on the line.');
+                return;
+            }
+            const removed = stations.splice(idx, 1)[0];
+            state.hoveredStationIdx = -1;
+            renderStationModalTable();
+            showToast(`Removed "${removed.name}" — Dashboard recalculated.`);
+        }
+
+        function resetDefaultStations() {
+            stations = DEFAULT_STATIONS.map(s => ({ ...s }));
+            state.hoveredStationIdx = -1;
+            renderStationModalTable();
+            showToast('Restored default 12 FATP stations.');
+        }
+
+        // Close modal when clicking backdrop
+        document.getElementById('stationModal').addEventListener('click', (e) => {
+            if (e.target.id === 'stationModal') closeStationModal();
         });
 
         // DUT Qty Input (Synchronous Live Calculation)
@@ -957,7 +1262,7 @@
             renderDashboard();
 
             const link = document.createElement('a');
-            link.download = `FATP_Sample_Requirement_DUT${state.dutQty}_${state.theme}.png`;
+            link.download = `FATP_Sample_Req_UPH${state.targetUph}_DUT${state.dutQty}_${state.theme}.png`;
             link.href = canvas.toDataURL('image/png');
             link.click();
 
@@ -987,6 +1292,7 @@
 
         // Start Canvas Render Loop
         window.onload = () => {
+            syncStationBadges();
             animate();
         };
     </script>
